@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>注音純圖大冒險</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@900&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #fffaf0;
+            touch-action: manipulation;
+            user-select: none;
+        }
+
+        .symbol-display {
+            text-shadow: 4px 4px 0px rgba(0,0,0,0.05);
+        }
+
+        .image-card {
+            aspect-ratio: 1 / 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 6rem;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .image-card:active {
+            transform: scale(0.9);
+        }
+
+        @keyframes pop {
+            0% { transform: scale(0.8); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+
+        .animate-pop {
+            animation: pop 0.4s ease-out;
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-15px); }
+            40% { transform: translateX(15px); }
+            60% { transform: translateX(-10px); }
+            80% { transform: translateX(10px); }
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-between p-6">
+
+    <!-- 頂部資訊：分數與進度 -->
+    <div class="w-full max-w-lg flex justify-between items-center px-4">
+        <div class="text-4xl font-black text-yellow-500 flex items-center gap-2">
+            ⭐ <span id="score">0</span>
+        </div>
+        <div id="status-icon" class="text-4xl"></div>
+    </div>
+
+    <!-- 題目區域：超大注音 -->
+    <div class="flex-1 flex items-center justify-center">
+        <div id="target-symbol" class="symbol-display text-[12rem] md:text-[16rem] font-black text-indigo-600 animate-pop">
+            ㄅ
+        </div>
+    </div>
+
+    <!-- 選項區域：三個大方塊 -->
+    <div id="options-container" class="w-full max-w-2xl grid grid-cols-3 gap-4 mb-8">
+        <!-- 由 JavaScript 動態生成 -->
+    </div>
+
+    <!-- 啟動遮罩 -->
+    <div id="start-screen" class="fixed inset-0 bg-indigo-600 flex items-center justify-center z-50 cursor-pointer" onclick="startGame()">
+        <div class="text-center">
+            <div class="text-[10rem] animate-bounce">🎮</div>
+            <div class="text-white text-4xl font-black mt-4">START</div>
+        </div>
+    </div>
+
+    <script>
+        const gameData = [
+            { s: 'ㄅ', items: ['🍪', '✏️', '🥟', '🍌', '🎒'] },
+            { s: 'ㄆ', items: ['🏓', '🍇', '🧗'] },
+            { s: 'ㄇ', items: ['🐱', '🧢', '🍞', '🐎', '🌾'] },
+            { s: 'ㄈ', items: ['✈️', '🏠', '🎡', '🍴'] },
+            { s: 'ㄉ', items: ['🍰', '🐘', '🥚', '🥁'] },
+            { s: 'ㄊ', items: ['🐰', '☀️', '🍬', '🪜'] },
+            { s: 'ㄋ', items: ['🥛', '🐄', '🐦', '🌽'] },
+            { s: 'ㄌ', items: ['🏀', '🐯', '🎺', '🔔'] },
+            { s: 'ㄍ', items: ['🍉', '🐶', '👦', '🦆'] },
+            { s: 'ㄎ', items: ['🦖', '🥢', '💄', '👖'] },
+            { s: 'ㄏ', items: ['🐒', '🌸', '🦛', '🚒'] },
+            { s: 'ㄐ', items: ['🍗', '🤖', '🐔', '🍊'] },
+            { s: 'ㄑ', items: ['🐧', '🎈', '🚗', '🧀'] },
+            { s: 'ㄒ', items: ['🍌', '🍉', '🤡', '🍤'] },
+            { s: 'ㄓ', items: ['🕷️', '🐷', '🧋', '🕯️'] },
+            { s: 'ㄔ', items: ['🍓', '🐛', '📏', '🚲'] },
+            { s: 'ㄕ', items: ['🦁', '✋', '🐍', '🌲'] },
+            { s: 'ㄗ', items: ['🚲', '⚽', '🦓'] },
+            { s: 'ㄚ', items: ['🦆', '🦷'] },
+            { s: 'ㄨ', items: ['🐢', '🧦', '🦉'] },
+            { s: 'ㄩ', items: ['🐟', '🌂', '🌽'] },
+        ];
+
+        let score = 0;
+        let isWaiting = false;
+
+        function startGame() {
+            document.getElementById('start-screen').style.display = 'none';
+            renderNewQuestion();
+        }
+
+        function renderNewQuestion() {
+            isWaiting = false;
+            document.getElementById('status-icon').innerText = '';
+            
+            // 隨機選一個注音
+            const q = gameData[Math.floor(Math.random() * gameData.length)];
+            const targetEl = document.getElementById('target-symbol');
+            targetEl.innerText = q.s;
+            targetEl.classList.remove('animate-pop');
+            void targetEl.offsetWidth; 
+            targetEl.classList.add('animate-pop');
+
+            // 正確答案
+            const correctEmoji = q.items[Math.floor(Math.random() * q.items.length)];
+            
+            // 錯誤答案
+            let distractors = [];
+            while(distractors.length < 2) {
+                const randomQ = gameData[Math.floor(Math.random() * gameData.length)];
+                if (randomQ.s !== q.s) {
+                    const emoji = randomQ.items[Math.floor(Math.random() * randomQ.items.length)];
+                    if (!distractors.includes(emoji) && emoji !== correctEmoji) {
+                        distractors.push(emoji);
+                    }
+                }
+            }
+
+            const options = [
+                { emoji: correctEmoji, correct: true },
+                { emoji: distractors[0], correct: false },
+                { emoji: distractors[1], correct: false }
+            ].sort(() => Math.random() - 0.5);
+
+            const container = document.getElementById('options-container');
+            container.innerHTML = '';
+
+            options.forEach(opt => {
+                const btn = document.createElement('div');
+                btn.className = "image-card bg-white rounded-3xl shadow-xl border-8 border-transparent cursor-pointer";
+                btn.innerHTML = opt.emoji;
+                btn.onclick = () => handleSelect(btn, opt.correct);
+                container.appendChild(btn);
+            });
+        }
+
+        function handleSelect(element, isCorrect) {
+            if (isWaiting) return;
+
+            const statusIcon = document.getElementById('status-icon');
+
+            if (isCorrect) {
+                isWaiting = true;
+                score += 10;
+                document.getElementById('score').innerText = score;
+                
+                element.classList.add('border-green-400', 'bg-green-50');
+                statusIcon.innerText = '✅';
+                
+                // 撒花效果或直接下一題
+                setTimeout(() => {
+                    renderNewQuestion();
+                }, 1000);
+            } else {
+                element.classList.add('animate-shake', 'border-red-400', 'bg-red-50');
+                statusIcon.innerText = '❌';
+                
+                setTimeout(() => {
+                    element.classList.remove('animate-shake', 'border-red-400', 'bg-red-50');
+                    statusIcon.innerText = '';
+                }, 500);
+            }
+        }
+    </script>
+</body>
+</html>
